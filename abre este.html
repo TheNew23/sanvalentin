@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>San Valentín</title>
+  <style>
+    *{box-sizing:border-box;font-family:system-ui, sans-serif}
+    body{margin:0; min-height:100vh; overflow:hidden; background:#000}
+
+    /* Fondo animado */
+    #bgCanvas{position:fixed; inset:0; z-index:0}
+
+    /* Overlays */
+    .overlay{position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:2}
+    .box{background:rgba(255,255,255,.92); border-radius:22px; padding:18px; box-shadow:0 20px 40px rgba(0,0,0,.35)}
+    canvas.main{background:#fff;border-radius:16px}
+
+    #stage2,#stage3{display:none}
+
+    button{border:none; padding:12px 22px; border-radius:999px; cursor:pointer; font-size:16px; margin:6px}
+    .yes{background:#ff4d88;color:white}
+    .no{background:#ddd}
+
+    /* FINAL GRANDE */
+    .finalBox{position:relative; width:min(90vw,820px); height:min(90vh,820px); overflow:hidden}
+    .finalContent{position:relative; z-index:2; text-align:center}
+    .finalContent h2{font-size:34px; margin:8px 0}
+    .finalContent p{font-size:22px}
+    .bigImg{max-height:65vh; max-width:100%; border-radius:18px; box-shadow:0 12px 30px rgba(0,0,0,.35)}
+    .float{position:absolute; z-index:1; opacity:.9}
+  </style>
+</head>
+<body>
+
+<!-- CANVAS DE FONDO (IMÁGENES + CORAZONES) -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- ESCENA PRINCIPAL -->
+<div class="overlay" id="stage1">
+  <div class="box">
+    <canvas id="c" class="main" width="480" height="480"></canvas>
+  </div>
+</div>
+
+<div class="overlay" id="stage2">
+  <div class="box" style="text-align:center">
+    <h2>¿Quieres ser mi San Valentín? 💗</h2>
+    <div id="btns">
+      <button class="yes" onclick="yes()">Sí</button>
+      <button class="no" onclick="nope(this)">No</button>
+    </div>
+  </div>
+</div>
+
+<!-- FINAL GRANDE CON EFECTOS -->
+<div class="overlay" id="stage3">
+  <div class="box finalBox">
+    <!-- decoraciones flotando dentro del cuadro -->
+    <img class="float" id="f1" src="https://abcprint3d.cl/wp-content/uploads/2025/01/PochaccoCora01S-500x500.jpg" width="80" />
+    <img class="float" id="f2" src="https://abcprint3d.cl/wp-content/uploads/2025/01/PochaccoCora01S-500x500.jpg" width="60" />
+
+    <div class="finalContent">
+      <h2>Sabía que ibas a elegir bien 🥰</h2>
+      <p>Te amo mucho 💖</p>
+        <img class="bigImg" src="te amo.jpeg" />
+    </div>
+  </div>
+</div>
+
+<script>
+// ================== FONDO: IMÁGENES REBOTANDO + CORAZONES ==================
+const bg = document.getElementById('bgCanvas');
+const bctx = bg.getContext('2d');
+function resizeBG(){ bg.width = innerWidth; bg.height = innerHeight }
+resizeBG(); addEventListener('resize', resizeBG);
+
+const img = new Image();
+img.src = 'https://abcprint3d.cl/wp-content/uploads/2025/01/PochaccoCora01S-500x500.jpg';
+
+const sprites = [];
+for(let i=0;i<8;i++) sprites.push({x:Math.random()*bg.width,y:Math.random()*bg.height,vx:(Math.random()-.5)*2,vy:(Math.random()-.5)*2,s:40+Math.random()*30});
+
+const bgHearts=[]; for(let i=0;i<40;i++) bgHearts.push({x:Math.random()*bg.width,y:Math.random()*bg.height,vx:(Math.random()-.5)*1.2,vy:(Math.random()-.5)*1.2,s:6+Math.random()*6,c:Math.random()>.5?'#c77dff':'#ff77b7'});
+
+function drawBGHeart(x,y,s,c){bctx.fillStyle=c; bctx.beginPath(); bctx.moveTo(x,y); bctx.bezierCurveTo(x-s,y-s,x-2*s,y+s,x,y+2*s); bctx.bezierCurveTo(x+2*s,y+s,x+s,y-s,x,y); bctx.fill();}
+
+(function bgLoop(){ bctx.clearRect(0,0,bg.width,bg.height);
+  bgHearts.forEach(h=>{h.x+=h.vx; h.y+=h.vy; if(h.x<0||h.x>bg.width)h.vx*=-1; if(h.y<0||h.y>bg.height)h.vy*=-1; drawBGHeart(h.x,h.y,h.s,h.c)});
+  sprites.forEach(p=>{p.x+=p.vx; p.y+=p.vy; if(p.x<0||p.x+p.s>bg.width)p.vx*=-1; if(p.y<0||p.y+p.s>bg.height)p.vy*=-1; bctx.drawImage(img,p.x,p.y,p.s,p.s)});
+  requestAnimationFrame(bgLoop);
+})();
+
+// ================== CORAZÓN PRINCIPAL ==================
+const canvas=document.getElementById('c'), ctx=canvas.getContext('2d'), W=canvas.width, H=canvas.height;
+function inHeart(x,y){ x=(x-W/2)/140; y=(y-H/2)/140; y=-y; const a=x*x+y*y-1; return a*a*a-x*x*y*y*y<=0 }
+const hearts=[]; for(let y=0;y<H;y+=9)for(let x=0;x<W;x+=9) if(inHeart(x,y)) hearts.push({tx:x,ty:y,x:Math.random()*W,y:Math.random()*H,a:Math.random()*Math.PI*2});
+function drawMiniHeart(x,y,s){ ctx.beginPath(); ctx.moveTo(x,y); ctx.bezierCurveTo(x-s,y-s,x-2*s,y+s,x,y+2*s); ctx.bezierCurveTo(x+2*s,y+s,x+s,y-s,x,y); ctx.fill(); }
+(function animate(){ ctx.clearRect(0,0,W,H); ctx.fillStyle='#ff5f9e'; hearts.forEach(h=>{h.a+=0.06; const ox=Math.cos(h.a)*3, oy=Math.sin(h.a)*3; h.x+=(h.tx+ox-h.x)*0.07; h.y+=(h.ty+oy-h.y)*0.07; drawMiniHeart(h.x,h.y,4)}); requestAnimationFrame(animate)})();
+
+// ================== TRANSICIONES ==================
+setTimeout(()=>{ stage1.style.display='none'; stage2.style.display='flex'; },5000);
+function nope(btn){ const b=btn.cloneNode(true); b.style.position='absolute'; b.style.left=Math.random()*85+'%'; b.style.top=Math.random()*85+'%'; b.onclick=()=>nope(b); document.body.appendChild(b); }
+function yes(){ stage2.style.display='none'; stage3.style.display='flex'; startFinalMotion(); setTimeout(()=>{ window.location.href='amor.html'; },3000); }
+
+// Movimiento interno del final (flotantes)
+function startFinalMotion(){ const f1=document.getElementById('f1'), f2=document.getElementById('f2'); let a=0;
+  (function loop(){ a+=0.03; f1.style.left=(50+Math.cos(a)*35)+'%'; f1.style.top=(20+Math.sin(a)*20)+'%'; f2.style.left=(10+Math.cos(a+1)*30)+'%'; f2.style.top=(60+Math.sin(a+1)*25)+'%'; requestAnimationFrame(loop) })();
+}
+</script>
+</body>
+</html>

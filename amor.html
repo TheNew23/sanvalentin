@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flores Amarillas</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
+
+    /* ─── RESET & VARIABLES ─── */
+    *, *::after, *::before {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+
+    :root {
+      --dark-color: #151626;
+      --stem-color: #00bb70;
+      --stem-accent: #0aa;
+      --leaf-color: #00aa90;
+      --petal-color: #ffdd00;
+      --petal-highlight: #ffffff;
+      --center-color: #dd5500;
+      --green: #82cd21;
+    }
+
+    /* ─── BODY & LAYOUT ─── */
+    body {
+      width: 100%;
+      min-height: 100vh;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--dark-color);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* ─── NIGHT / STARS LAYER (z: -2) ─── */
+    .night {
+      z-index: -2;
+      position: absolute;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background: radial-gradient(circle at center, rgba(30,60,50,0.15) 0%, var(--dark-color) 80%);
+    }
+
+    .ambient-light {
+      position: absolute;
+      width: 70vw; height: 70vh;
+      background: radial-gradient(circle, rgba(255,230,100,0.05) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: -1;
+      filter: blur(40px);
+    }
+
+    .star {
+      position: absolute;
+      background-color: white;
+      border-radius: 50%;
+      opacity: 0.7;
+      filter: blur(0.5px);
+    }
+    .star.yellow { background-color: rgba(255, 230, 100, 0.8); }
+    .star.blue   { background-color: rgba(100, 200, 255, 0.8); }
+
+    @keyframes twinkle {
+      0%   { opacity: 0.3; }
+      100% { opacity: 1; }
+    }
+
+    /* ─── CANVAS PARTICLES (z: -1) ─── */
+    #canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: -1;
+    }
+
+    /* ─── FLOWERS SCENE (z: 1-20) ─── */
+    .flowers-container {
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 100%; height: 100%;
+      display: flex;
+      justify-content: center;
+      z-index: 1;
+    }
+
+    .base-plants {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 20vh;
+      z-index: 1;
+    }
+
+    .base-leaf {
+      position: absolute;
+      background: linear-gradient(to bottom, var(--leaf-color), rgba(0,80,80,0.2));
+      border-radius: 50% 50% 0 0;
+      transform-origin: bottom center;
+      opacity: 0;
+      transform: scale(0);
+      animation: growBaseLeaf 2s ease-out forwards;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3) inset;
+      z-index: 2;
+    }
+
+    @keyframes growBaseLeaf {
+      from { transform: scale(0); opacity: 0; }
+      to   { transform: scale(1) rotate(var(--rotate, 0deg)); opacity: 1; }
+    }
+
+    .flower {
+      position: absolute;
+      bottom: 0;
+      z-index: 10;
+      transform-origin: bottom center;
+      animation: stemSway 8s ease-in-out infinite;
+    }
+
+    @keyframes stemSway {
+      0%, 100% { transform: rotate(-1deg); }
+      50%      { transform: rotate(1deg); }
+    }
+
+    /* ── Stem SVG path ── */
+    .stem-path {
+      fill: none;
+      stroke: var(--stem-color);
+      stroke-width: 4;
+      stroke-linecap: round;
+      opacity: 0;
+      filter: drop-shadow(0 0 8px rgba(0, 200, 150, 0.1));
+      animation: drawStem 2.5s ease-out forwards;
+    }
+
+    @keyframes drawStem {
+      0%   { opacity: 1; stroke-dashoffset: var(--length); }
+      100% { opacity: 1; stroke-dashoffset: 0; }
+    }
+
+    /* ── Leaves along stem ── */
+    .leaf {
+      position: absolute;
+      background-color: var(--leaf-color);
+      border-radius: 50%;
+      transform-origin: var(--origin);
+      opacity: 0;
+      transform: rotate(var(--angle)) scale(0);
+      animation: growLeaf 1.5s ease-out forwards;
+      animation-delay: var(--delay);
+      filter: drop-shadow(0 0 5px rgba(0, 170, 150, 0.2));
+    }
+
+    @keyframes growLeaf {
+      from { transform: rotate(var(--angle)) scale(0); opacity: 0; }
+      to   { transform: rotate(var(--angle)) scale(1); opacity: 1; }
+    }
+
+    /* ── Spiral ornament ── */
+    .spiral {
+      position: absolute;
+      width: 20px; height: 20px;
+      border: 2px solid var(--stem-accent);
+      border-radius: 50%;
+      opacity: 0;
+      transform: scale(0);
+      animation: growSpiral 1.5s ease-out forwards;
+      animation-delay: var(--delay);
+      z-index: 6;
+    }
+
+    @keyframes growSpiral {
+      from { transform: scale(0) rotate(0deg); opacity: 0; }
+      to   { transform: scale(1) rotate(360deg); opacity: 1; }
+    }
+
+    /* ── Flower head ── */
+    .flower-head {
+      position: absolute;
+      width: var(--flower-size);
+      height: var(--flower-size);
+      transform: translate(-50%, -50%) scale(0);
+      transform-origin: center;
+      animation: growFlower 1.5s ease-out forwards;
+      animation-delay: var(--delay);
+      z-index: 15;
+      filter: drop-shadow(0 0 10px rgba(255, 220, 0, 0.15));
+    }
+
+    @keyframes growFlower {
+      from { transform: translate(-50%, -50%) scale(0); }
+      to   { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    .glow {
+      position: absolute;
+      width: 150%; height: 150%;
+      background: radial-gradient(circle, rgba(255,255,100,0.25) 0%, rgba(255,255,100,0) 70%);
+      top: -25%; left: -25%;
+      border-radius: 50%;
+      z-index: -1;
+      opacity: 0;
+      animation: glowPulse 4s ease-in-out infinite;
+      animation-delay: var(--delay);
+    }
+
+    @keyframes glowPulse {
+      0%, 100% { opacity: 0.3; transform: scale(1); }
+      50%      { opacity: 0.7; transform: scale(1.1); }
+    }
+
+    .petals {
+      position: absolute;
+      width: 100%; height: 100%;
+      animation: gentleRotate 15s linear infinite;
+    }
+
+    @keyframes gentleRotate {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .petal {
+      position: absolute;
+      width: 45%; height: 45%;
+      background-color: var(--petal-color);
+      border-radius: 50%;
+      top: 27.5%; left: 27.5%;
+      transform-origin: center;
+      box-shadow: 0 0 10px rgba(255, 220, 0, 0.2);
+    }
+
+    .petal::after {
+      content: '';
+      position: absolute;
+      top: 20%; left: 30%;
+      width: 40%; height: 20%;
+      background-color: rgba(255, 255, 255, 0.6);
+      border-radius: 50%;
+    }
+
+    .center {
+      position: absolute;
+      width: 35%; height: 35%;
+      background-color: var(--center-color);
+      border-radius: 50%;
+      top: 32.5%; left: 32.5%;
+      z-index: 5;
+      box-shadow: 0 0 5px rgba(220, 100, 0, 0.5);
+    }
+
+    .center::after {
+      content: '';
+      position: absolute;
+      top: 20%; left: 20%;
+      width: 60%; height: 60%;
+      background-color: rgba(100, 50, 0, 0.6);
+      border-radius: 50%;
+    }
+
+    /* ── Floating sparkle particles ── */
+    .particle {
+      position: absolute;
+      width: 4px; height: 4px;
+      background-color: rgba(255, 255, 150, 0.8);
+      border-radius: 50%;
+      filter: blur(1px);
+      opacity: 0;
+      z-index: 20;
+    }
+
+    @keyframes float {
+      0%   { transform: translate(0, 0); opacity: 0; }
+      10%  { opacity: 1; }
+      100% { transform: translate(var(--x), var(--y)); opacity: 0; }
+    }
+
+    /* ─── MUSIC PLAYER OVERLAY (z: 1000) ─── */
+    .main {
+      width: 100%; height: 100%;
+      position: absolute;
+      top: 0; left: 0;
+      z-index: 1000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      pointer-events: none;          /* let clicks pass through to flowers */
+    }
+
+    .reproductor {
+      pointer-events: auto;          /* but the card itself is clickable */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      position: relative;
+      width: 23%;
+      min-width: 450px;
+      padding: 50px;
+      background: #22233fb6;
+      border-radius: 15px;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.3);
+      text-align: center;
+    }
+
+    .reproductor h1 {
+      color: white;
+      font-size: 2.5em;
+      margin-bottom: 10px;
+      font-weight: 300;
+    }
+
+    .reproductor p {
+      color: white;
+      font-size: 1.5em;
+      font-weight: 300;
+    }
+
+    .reproductor p:first-child { margin-bottom: 30px; }
+
+    .info { margin-top: 50px; }
+
+    /* ── Disc ── */
+    .disc {
+      width: 15vw; height: 15vw;
+      min-height: 300px; min-width: 300px;
+      border-radius: 50%;
+      background: var(--dark-color);
+      overflow: hidden;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.5);
+      animation: rotation 30s linear infinite;
+    }
+
+    @keyframes rotation {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .disc img {
+      filter: brightness(1.2);
+      width: 100%; height: 100%;
+      object-fit: cover;
+    }
+
+    /* ── Play / Pause button ── */
+    .control-btn {
+      background: #ffffff33;
+      color: white;
+      border: none;
+      width: 80px; height: 80px;
+      margin-top: 20px;
+      border-radius: 50%;
+      font-size: 1.2em;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .control-btn:hover  { background: #6bac15; transform: scale(1.05); }
+    .control-btn:active { transform: scale(0.95); }
+
+    .play-icon, .pause-icon {
+      position: absolute;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .play-icon  { opacity: 0; transform: scale(1.5); }
+    .pause-icon { opacity: 1; transform: scale(1.8); }
+
+    .control-btn.paused .play-icon  { opacity: 1; transform: scale(2); }
+    .control-btn.paused .pause-icon { opacity: 0; transform: scale(1.5); }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 768px) {
+      .reproductor { min-width: 90vw; padding: 30px; }
+      .disc        { min-width: 200px; min-height: 200px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Audio (autoplay blocked by browsers until first interaction; button handles it) -->
+<audio id="musicPlayer" loop>
+  <source src="lvaro_D_az_Kyoshi_Reyes_-_Gongoli_2012_(mp3.pm).mp3" type="audio/mp3">
+</audio>
+
+<!-- ── Layer 1: night sky + stars (populated by JS) ── -->
+<div class="night" id="night">
+  <div class="ambient-light"></div>
+</div>
+
+<!-- ── Layer 2: canvas sparkle particles ── -->
+<canvas id="canvas"></canvas>
+
+<!-- ── Layer 3: dynamic flowers + base plants ── -->
+<div class="flowers-container">
+  <div class="base-plants" id="base-plants"></div>
+  <div id="flowers"></div>
+</div>
+
+<!-- ── Layer 4: music player card ── -->
+<div class="main">
+  <div class="reproductor">
+    <p>Playing now</p>
+    <div class="disc">
+      <img src="data:image/jpeg;base64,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" alt="">
+    </div>
+    <div class="info">
+      <h1>GONGOLI</h1>
+      <p>Alvarito D</p>
+    </div>
+    <button id="playPauseBtn" class="control-btn">
+      <svg class="play-icon" width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path d="M8 5V19L19 12L8 5Z" fill="white"/>
+      </svg>
+      <svg class="pause-icon" width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path d="M6 4H10V20H6V4ZM14 4H18V20H14V4Z" fill="white"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--                         SCRIPTS                            -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<script>
+// ─── SHARED STATE ─────────────────────────────────────────────
+let isPlaying = false;                // start paused (autoplay policy)
+let particleIntervalsActive = true;   // controls flower sparkles
+
+// ─── 1. PLAY / PAUSE LOGIC ───────────────────────────────────
+(function () {
+  const audio        = document.getElementById('musicPlayer');
+  const btn          = document.getElementById('playPauseBtn');
+  const disc         = document.querySelector('.disc');
+
+  btn.addEventListener('click', function () {
+    if (isPlaying) {
+      audio.pause();
+      disc.style.animationPlayState = 'paused';
+      particleIntervalsActive = false;
+      btn.classList.add('paused');
+    } else {
+      audio.play().catch(() => {});          // ignore autoplay errors gracefully
+      disc.style.animationPlayState = 'running';
+      particleIntervalsActive = true;
+      btn.classList.remove('paused');
+    }
+    isPlaying = !isPlaying;
+  });
+
+  // Start in paused visual state; first click will play
+  btn.classList.add('paused');
+})();
+</script>
+
+<script>
+// ─── 2. CANVAS SPARKLE PARTICLES ─────────────────────────────
+(function () {
+  const canvas = document.getElementById('canvas');
+  const ctx    = canvas.getContext('2d');
+
+  class Particle {
+    constructor(x, y, minR, maxR, color, speed) {
+      this.x     = x;
+      this.y     = y;
+      this.radius = Math.random() * (maxR - minR) + minR;
+      this.color  = color;
+      this.speed  = speed;
+      this.maxR   = maxR;
+      this.minR   = minR;
+    }
+    update() {
+      this.draw();
+      this.radius += this.speed;
+      if (this.radius > this.maxR || this.radius < this.minR) this.speed = -this.speed;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fillStyle = this.color;
+      ctx.fill();
+    }
+  }
+
+  const particles = [];
+  const colors    = ['#eee776', '#d6d7df', '#eaea7d'];
+
+  function init() {
+    particles.length = 0;
+    for (let i = 0; i < 100; i++) {
+      particles.push(new Particle(
+        Math.random() * canvas.width,
+        Math.random() * canvas.height,
+        1, 3,
+        colors[Math.floor(Math.random() * colors.length)],
+        Math.random() * 0.5
+      ));
+    }
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => p.update());
+    requestAnimationFrame(animate);
+  }
+
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  window.addEventListener('resize', () => {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    init();
+  });
+
+  init();
+  animate();
+})();
+</script>
+
+<script>
+// ─── 3. STARS ─────────────────────────────────────────────────
+(function () {
+  const night   = document.getElementById('night');
+  const numStars = 150;
+
+  for (let i = 0; i < numStars; i++) {
+    const star = document.createElement('div');
+
+    if      (Math.random() < 0.15) star.className = 'star yellow';
+    else if (Math.random() < 0.30) star.className = 'star blue';
+    else                           star.className = 'star';
+
+    const size = Math.random() * 2 + 1;
+    star.style.width  = size + 'px';
+    star.style.height = size + 'px';
+    star.style.left   = Math.random() * 100 + '%';
+    star.style.top    = Math.random() * 100 + '%';
+    star.style.animation = `twinkle ${Math.random() * 5 + 3}s ease-in-out infinite alternate`;
+    star.style.opacity   = Math.random() * 0.5 + 0.3;
+
+    night.appendChild(star);
+  }
+})();
+</script>
+
+<script>
+// ─── 4. BASE PLANTS ──────────────────────────────────────────
+(function () {
+  const container = document.getElementById('base-plants');
+
+  for (let i = 0; i < 15; i++) {
+    const leaf = document.createElement('div');
+    leaf.className = 'base-leaf';
+
+    leaf.style.width  = (Math.random() * 100 + 100) + 'px';
+    leaf.style.height = (Math.random() * 50  + 50)  + 'px';
+    leaf.style.left   = (Math.random() * 80  + 10)  + '%';
+    leaf.style.bottom = (Math.random() * 5)          + '%';
+    leaf.style.setProperty('--rotate', (Math.random() * 30 - 15) + 'deg');
+    leaf.style.animationDelay = (Math.random() * 2) + 's';
+
+    container.appendChild(leaf);
+  }
+})();
+</script>
+
+<script>
+// ─── 5. FLOWERS ──────────────────────────────────────────────
+(function () {
+  const flowerSettings = [
+    { x: 12, height: 280, flowerSize: 70, curve: 120, petals: 8, delay: 0.2, curveDirection:  1 },
+    { x: 30, height: 320, flowerSize: 80, curve: 140, petals: 8, delay: 0.6, curveDirection: -1 },
+    { x: 48, height: 300, flowerSize: 75, curve: 130, petals: 8, delay: 1.0, curveDirection:  1 },
+    { x: 66, height: 260, flowerSize: 65, curve: 110, petals: 8, delay: 1.4, curveDirection: -1 },
+    { x: 82, height: 240, flowerSize: 60, curve: 100, petals: 8, delay: 1.8, curveDirection:  1 }
+  ];
+
+  const flowersContainer = document.getElementById('flowers');
+
+  flowerSettings.forEach(s => {
+    const flower = document.createElement('div');
+    flower.className = 'flower';
+    flower.style.left = s.x + '%';
+
+    // ── SVG stem ──
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '100');
+    svg.setAttribute('height', s.height);
+    svg.style.position = 'absolute';
+    svg.style.bottom   = '0';
+    svg.style.left     = '0';
+    svg.style.overflow = 'visible';
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const cx   = s.curve * s.curveDirection;
+    path.setAttribute('d', `M0,${s.height} C${cx},${s.height*0.6} ${cx/2},${s.height*0.3} 0,0`);
+    path.classList.add('stem-path');
+
+    const len = Math.sqrt(s.height * s.height + cx * cx) * 1.2;
+    path.style.setProperty('--length', len);
+    path.style.strokeDasharray  = len;
+    path.style.strokeDashoffset = len;
+    path.style.animation = `drawStem 2s ease-out ${s.delay}s forwards`;
+
+    svg.appendChild(path);
+    flower.appendChild(svg);
+
+    // ── Leaves along stem ──
+    const numLeaves = 4;
+    for (let i = 0; i < numLeaves; i++) {
+      const t     = i / (numLeaves - 1);
+      const leafY = s.height * (1 - t * 0.8);
+      const leafX = Math.sin(t * Math.PI) * cx * 0.8;
+
+      const leaf = document.createElement('div');
+      leaf.className = 'leaf';
+      leaf.style.width  = (30 + Math.random() * 20) + 'px';
+      leaf.style.height = (12 + Math.random() * 8)  + 'px';
+      leaf.style.bottom = leafY + 'px';
+      leaf.style.left   = leafX + 'px';
+
+      const side  = i % 2 === 0 ? 1 : -1;
+      leaf.style.setProperty('--angle',  (side * (20 + Math.random() * 20)) + 'deg');
+      leaf.style.setProperty('--origin', side > 0 ? 'left center' : 'right center');
+      leaf.style.setProperty('--delay',  (s.delay + 1 + i * 0.2) + 's');
+
+      flower.appendChild(leaf);
+
+      // optional spiral ornament
+      if (i % 2 === 0) {
+        const spiral = document.createElement('div');
+        spiral.className = 'spiral';
+        spiral.style.bottom = (leafY - 5) + 'px';
+        spiral.style.left   = (leafX + side * 15) + 'px';
+        spiral.style.setProperty('--delay', (s.delay + 1.2 + i * 0.2) + 's');
+        flower.appendChild(spiral);
+      }
+    }
+
+    // ── Flower head ──
+    const head = document.createElement('div');
+    head.className = 'flower-head';
+    head.style.setProperty('--flower-size', s.flowerSize + 'px');
+    head.style.bottom = s.height + 'px';
+    head.style.left   = '0px';
+    head.style.setProperty('--delay', (s.delay + 2) + 's');
+
+    // glow
+    const glow = document.createElement('div');
+    glow.className = 'glow';
+    glow.style.setProperty('--delay', (s.delay + 2.5) + 's');
+    head.appendChild(glow);
+
+    // petals ring
+    const petals = document.createElement('div');
+    petals.className = 'petals';
+    for (let i = 0; i < s.petals; i++) {
+      const petal = document.createElement('div');
+      petal.className = 'petal';
+      petal.style.transform = `rotate(${i * (360 / s.petals)}deg) translate(50%, 0)`;
+      petals.appendChild(petal);
+    }
+    head.appendChild(petals);
+
+    // center circle
+    const center = document.createElement('div');
+    center.className = 'center';
+    head.appendChild(center);
+
+    flower.appendChild(head);
+    flowersContainer.appendChild(flower);
+
+    // ── Sparkle particles (respect play/pause) ──
+    setTimeout(() => {
+      const interval = setInterval(() => {
+        if (!particleIntervalsActive) return;           // paused → skip tick
+        if (!document.body.contains(head)) { clearInterval(interval); return; }
+        spawnParticle(head, s.flowerSize);
+      }, 800);
+    }, (s.delay + 3) * 1000);
+  });
+
+  // ── Spawn one sparkle ──
+  function spawnParticle(parent, size) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+
+    const angle = Math.random() * Math.PI * 2;
+    const dist  = Math.random() * (size / 4) + (size / 4);
+    p.style.left = `calc(50% + ${Math.cos(angle) * dist}px)`;
+    p.style.top  = `calc(50% + ${Math.sin(angle) * dist}px)`;
+
+    const mx = (Math.random() - 0.5) * 40;
+    const my = -(Math.random() * 40 + 20);
+    p.style.setProperty('--x', mx + 'px');
+    p.style.setProperty('--y', my + 'px');
+    p.style.animation = `float ${Math.random() * 2 + 3}s ease-out forwards`;
+
+    parent.appendChild(p);
+    setTimeout(() => { if (parent.contains(p)) parent.removeChild(p); }, 5000);
+  }
+})();
+</script>
+
+</body>
+</html>
